@@ -134,6 +134,7 @@
 #' \item{\code{PValue}:}{Numeric, the Monte Carlo p-value against the null model.}
 #' \item{\code{Limited}:}{Logical, indicating whether a lower p-value could be obtained by increasing \code{niters}.}
 #' \item{\code{Zscore}:}{Numeric, the standard z score for each barcode by the null model.}
+#' \item{\code{PfromZ}:}{Numeric, effective p-value converted from z score using \code{pnorm(Zscore)}.}
 #' }
 #' 
 #' \code{emptyDrops} will return a DataFrame like \code{testEmptyDrops}, with an additional \code{FDR} field.
@@ -275,7 +276,7 @@ testEmptyDrops <- function(m, lower=100, niters=1000, test.ambient=FALSE, ignore
     all.lim[keep] <- limited
 
     output <- DataFrame(Total=totals, LogProb=all.lr, PValue=all.p, Limited=all.lim, row.names=colnames(m),
-        Zscore=zscore)
+        Zscore=zscore, PfromZ=pnorm(zscore))
     metadata(output) <- c(astats$metadata, list(niters=niters, ambient=ambient.prop, alpha=alpha,
         nullmodel=DataFrame(UniqueTotals=uniq.totals, LogProbSim=I(sample.lr))))
     output
