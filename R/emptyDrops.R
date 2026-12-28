@@ -40,13 +40,17 @@
 #' Then, \code{niters} count vectors are simulated from the null model.
 #' The proportion of simulated vectors with probabilities lower than the observed multinomial probability for that barcode is used to calculate the p-value.
 #' 
-#' We use this Monte Carlo approach as an exact multinomial p-value is difficult to calculate.
-#' However, the p-value is lower-bounded by the value of \code{niters} (Phipson and Smyth, 2010), which can result in loss of power if \code{niters} is too small.
-#' Users can check whether this loss of power has any practical consequence by checking the \code{Limited} field in the output.
-#' If any barcodes have \code{Limited=TRUE} but does \emph{not} reject the null hypothesis, it suggests that \code{niters} should be increased.
+#' We use this Monte Carlo approach as the exact multinomial distribution does not have analytical shape parameters.
+#' Normally, the p-value is lower-bounded by the value of \code{niters} (Phipson and Smyth, 2010), which can result in loss of power if \code{niters} is too small.
+#' In the previous versions, we have not explored the shape of the sampled null model, so we suggested that users should evaluate if \code{niters} is enough to
+#' detect empty droplets, using the \code{Limited} column. If any barcode has \code{Limited=TRUE} but does \emph{not} reject the null hypothesis, we have suggested
+#' to run deeper simulations. This is now obsolete since it's now known that simulated vectors do converge onto a Gaussian shape on the log-probability scale.
 #' 
-#' The stability of the Monte Carlo $p$-values depends on \code{niters}, which is only set to a default of 10000 for speed.
-#' Larger values improve stability with the only cost being that of time, so users should set \code{niters} to the largest value they are willing to wait for.
+#' The stability of the Monte Carlo $p$-values depends on \code{niters}. The previous default was said to be set to 10000 only for speed. However, since the
+#' Gaussian shape parameters can be reliably inferred from just a few hundred points, this is now set to 1000 by default, which should drastically cut the runtime
+#' to less than a minute on a single thread, without impacting the quality of estimate. Users are now provided with a \code{Zscore} statistic and an effective
+#' p-value in \code{PfromZ}, for completeness. The full simulation data are also attached in a metadata slot \code{nullmodel} to help users assess the normality of
+#' random samples for each unique UMI-count level on the log-probability scale. The z-statistic provides a flexible option for users to perform quality control.
 #' 
 #' The \code{ignore} argument can also be set to ignore barcodes with total counts less than or equal to \code{ignore}.
 #' This differs from the \code{lower} argument in that the ignored barcodes are not necessarily used to compute the ambient profile.
