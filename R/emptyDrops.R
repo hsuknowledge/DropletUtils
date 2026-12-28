@@ -40,17 +40,25 @@
 #' Then, \code{niters} count vectors are simulated from the null model.
 #' The proportion of simulated vectors with probabilities lower than the observed multinomial probability for that barcode is used to calculate the p-value.
 #' 
-#' We use this Monte Carlo approach as the exact multinomial distribution does not have analytical shape parameters.
-#' Normally, the p-value is lower-bounded by the value of \code{niters} (Phipson and Smyth, 2010), which can result in loss of power if \code{niters} is too small.
-#' In the previous versions, we have not explored the shape of the sampled null model, so we suggested that users should evaluate if \code{niters} is enough to
-#' detect empty droplets, using the \code{Limited} column. If any barcode has \code{Limited=TRUE} but does \emph{not} reject the null hypothesis, we have suggested
-#' to run deeper simulations. This is now obsolete since it's now known that simulated vectors do converge onto a Gaussian shape on the log-probability scale.
+#' We use this Monte Carlo approach since the multinomial distribution does not have analytical shape parameters.
+#' Normally, the $p$-value is lower-bounded by the value of \code{niters} (Phipson and Smyth, 2010), which can result in loss of power if \code{niters} is too small.
+#' That is until we observed that simulations for the null model converge to a Gaussian shape on the log-probability scale. Previously, we designed the indicator
+#' \code{Limited} to help users evaluate if \code{niters} of simulation is enough, where a lower p-value than the inverse of \code{niters} was deemed unobtainable.
+#' This is now obsolete since a Gaussian shape consistently forms on the log-probability scale with multinomial sampling, enabling us to infer its center and spread
+#' with much fewer samples.
 #' 
-#' The stability of the Monte Carlo $p$-values depends on \code{niters}. The previous default was said to be set to 10000 only for speed. However, since the
-#' Gaussian shape parameters can be reliably inferred from just a few hundred points, this is now set to 1000 by default, which should drastically cut the runtime
-#' to less than a minute on a single thread, without impacting the quality of estimate. Users are now provided with a \code{Zscore} statistic and an effective
-#' p-value in \code{PfromZ}, for completeness. The full simulation data are also attached in a metadata slot \code{nullmodel} to help users assess the normality of
-#' random samples for each unique UMI-count level on the log-probability scale. The z-statistic provides a flexible option for users to perform quality control.
+#' Our previous approach has omitted the data we sampled, only counting the number of times a data point has higher probability than sampled from the null model.
+#' But now, the whole simulation data is attached in a metadata slot \code{nullmodel} for anyone to validate the distribution shape and infer statistics from it.
+#' We have lowered the default \code{niters} from 10000 to 1000 and no longer suggest users to increase this in order to obtain any more stable estimate, since
+#' deeper sampling from the same known shape does not help but waste one's efforts. We now provide the \code{Zscore} as our main output to let users choose a level
+#' on freedom to perform quality control, possibly combined with other statistics.
+#'
+#' The \code{PfromZ} column provides the respective $p$-value but is less helpful, since the multinomial null model has a limitation in that its parameters are fixed,
+#' but real world suggests it should fluctuate. An alternative is available, if users know how to tune a Dirichlet multinomial model. Normally, the max-likelihood
+#' estimate of \code{alpha} will try to explain normal cells, and so using it directly usually produces many false positives. If that's the case, consider multiplying
+#' \code{alpha} by another 100 fold to narrow down the variation granted to the \code{ambient} proportions. However, by experience we suggest to stick to the
+#' ordinary multinomial model and not to interpret large (negative) z-statistics as necessarily good cells, but use other statistics to contrast the bad cells from them.
+#' In some cases, the known-to-be cell-free droplets can occupy a range down to -12 on the z-score, which would have required 10 billion trillion years to sample out.
 #' 
 #' The \code{ignore} argument can also be set to ignore barcodes with total counts less than or equal to \code{ignore}.
 #' This differs from the \code{lower} argument in that the ignored barcodes are not necessarily used to compute the ambient profile.
